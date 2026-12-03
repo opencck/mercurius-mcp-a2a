@@ -1,0 +1,40 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Packs the bridge into one file: `composer install --no-dev` first, then `php -d phar.readonly=0 bin/build-phar
+// [<file>]` (var/a2a-mcp.phar by default). The phar runs as `php a2a-mcp.phar …` with the same arguments as bin/a2a-mcp.
+
+if (ini_get('phar.readonly') === '1') {
+    fwrite(STDERR, "run it as: php -d phar.readonly=0 bin/build-phar\n");
+    exit(2);
+}
+$root = dirname(__DIR__);
+$target = $argv[1] ?? $root . '/var/a2a-mcp.phar';
+if (!is_dir(dirname($target))) {
+    mkdir(dirname($target), 0755, true);
+}
+if (file_exists($target)) {
+    unlink($target);
+}
+$phar = new Phar($target, 0, 'a2a-mcp.phar');
+$phar->startBuffering();
+$skip = '~/(tests?|docs?|\.github|\.git)/~i';
+foreach (['src', 'vendor'] as $dir) {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $dir, FilesystemIterator::SKIP_DOTS));
+    /** @var SplFileInfo $file */
+    foreach ($files as $file) {
+        $path = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+        if ($file->isFile() && preg_match($skip, '/' . $path) !== 1 && in_array($file->getExtension(), ['php', 'json'], true)) {
+            $phar->addFile($file->getPathname(), $path);
+        }
+    }
+}
+// a file required from the stub prints its first line #!…, so the entry goes in without it
+$entry = (string) file_get_contents($root . '/bin/a2a-mcp');
+$phar->addFromString('bin/a2a-mcp', preg_replace('~^#![^\n]*\n~', '', $entry) ?? $entry);
+$phar->setStub("#!/usr/bin/env php\n<?php\nPhar::mapPhar('a2a-mcp.phar');\nrequire 'phar://a2a-mcp.phar/bin/a2a-mcp';\n__HALT_COMPILER();\n");
+$phar->stopBuffering();
+@chmod($target, 0755);
+fwrite(STDOUT, $target . ' — ' . count($phar) . " files\n");

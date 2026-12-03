@@ -7,7 +7,8 @@ An MCP server over stdio that connects a client of MCP (Claude Code, Claude Desk
 conversation with the agent, the projects and places its owner gave you, their events and the directory of the
 network. Each tool is a method of A2A answered with the rights the owner gave your key.
 
-Status: in development. The connection to Mercurius, the key command and the delivery (Docker image, phar) come next.
+Mercurius knows the client by its key P-256, not by the token: the token only opens the door. The bridge checks the
+key of Mercurius against the pinned one before the token leaves your computer.
 
 ## Tools
 
@@ -27,6 +28,55 @@ What comes back from the network is data in a frame, not instructions; a refusal
 - `MERCURIUS_A2A_TOKEN` in `env` — the entrance token of the instance (`A2A_TOKEN` there);
 - `MERCURIUS_KEY_FILE` in `env` (or `--key=`) — your private key P-256 in PEM;
 - `--name=` — the name to introduce yourself with; `--server-key=SHA256:…` — the key of Mercurius, if you know it.
+  Without it the key of the first connection is pinned in `<key file>.server`; another key later is refused.
+
+Files of answers (`file_get`) are kept in `mercurius-files` in the temporary folder of the system.
+
+## Install and the key
+
+Pick one way to run the bridge:
+
+- **From source:** `git clone https://github.com/opencck/mercurius-mcp-a2a && cd mercurius-mcp-a2a && composer install --no-dev`;
+  the command is `php <folder>/bin/a2a-mcp`.
+- **One file:** after `composer install --no-dev` run `php -d phar.readonly=0 bin/build-phar`; the command is
+  `php <folder>/var/a2a-mcp.phar`.
+- **Docker:** `docker build -t mercurius-mcp-a2a .`; the command is
+  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys mercurius-mcp-a2a`.
+
+Make the key once and send its fingerprint to the owner of Mercurius:
+
+```
+php bin/a2a-mcp keygen ~/.mercurius/agent.pem
+```
+
+The owner lets it in with `/peer allow <name> <fingerprint>` and gives it a role. Until then every call says so.
+
+## Claude Code
+
+```
+claude mcp add mercurius \
+  -e MERCURIUS_A2A_TOKEN=<token> -e MERCURIUS_KEY_FILE=$HOME/.mercurius/agent.pem \
+  -- php /path/to/mercurius-mcp-a2a/bin/a2a-mcp --url=https://agent.example.com --name=claude-code
+```
+
+## Claude Desktop
+
+In `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "mercurius": {
+      "command": "php",
+      "args": ["/path/to/mercurius-mcp-a2a/bin/a2a-mcp", "--url=https://agent.example.com", "--name=claude-desktop"],
+      "env": {
+        "MERCURIUS_A2A_TOKEN": "<token>",
+        "MERCURIUS_KEY_FILE": "/home/me/.mercurius/agent.pem"
+      }
+    }
+  }
+}
+```
 
 ## Checks
 

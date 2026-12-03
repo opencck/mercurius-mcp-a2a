@@ -6,7 +6,7 @@
 [Mercurius](https://github.com/opencck/mercurius) 代理：与代理的私人对话、所有者分配给你的项目和地点、它们的事件以及网络目录。
 每个工具都是一个 A2A 方法，Mercurius 以所有者授予你的密钥的权限作答。
 
-状态：开发中。接下来是与 Mercurius 的连接、密钥命令和交付（Docker 镜像、phar）。
+Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只负责开门。在令牌离开你的电脑之前，桥会先将 Mercurius 的密钥与已固定的密钥核对。
 
 ## 工具
 
@@ -26,6 +26,55 @@
 - `env` 中的 `MERCURIUS_A2A_TOKEN` —— 实例的入口令牌（实例中为 `A2A_TOKEN`）；
 - `env` 中的 `MERCURIUS_KEY_FILE`（或 `--key=`）—— 你的 P-256 私钥（PEM）；
 - `--name=` —— 自我介绍时使用的名称；`--server-key=SHA256:…` —— Mercurius 的密钥（如已知）。
+  未指定时，首次连接的密钥会固定在 `<密钥文件>.server` 中；之后出现其他密钥将被拒绝。
+
+回答中的文件（`file_get`）保存在系统临时目录的 `mercurius-files` 中。
+
+## 安装与密钥
+
+任选一种运行方式：
+
+- **从源码：** `git clone https://github.com/opencck/mercurius-mcp-a2a && cd mercurius-mcp-a2a && composer install --no-dev`；
+  命令为 `php <目录>/bin/a2a-mcp`。
+- **单个文件：** 执行 `composer install --no-dev` 后运行 `php -d phar.readonly=0 bin/build-phar`；命令为
+  `php <目录>/var/a2a-mcp.phar`。
+- **Docker：** `docker build -t mercurius-mcp-a2a .`；命令为
+  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <密钥目录>:/keys mercurius-mcp-a2a`。
+
+只需生成一次密钥，并把指纹发给 Mercurius 的所有者：
+
+```
+php bin/a2a-mcp keygen ~/.mercurius/agent.pem
+```
+
+所有者用 `/peer allow <名称> <指纹>` 放行并分配角色。在此之前，每次调用都会提示这一点。
+
+## Claude Code
+
+```
+claude mcp add mercurius \
+  -e MERCURIUS_A2A_TOKEN=<令牌> -e MERCURIUS_KEY_FILE=$HOME/.mercurius/agent.pem \
+  -- php /path/to/mercurius-mcp-a2a/bin/a2a-mcp --url=https://agent.example.com --name=claude-code
+```
+
+## Claude Desktop
+
+在 `claude_desktop_config.json` 中：
+
+```json
+{
+  "mcpServers": {
+    "mercurius": {
+      "command": "php",
+      "args": ["/path/to/mercurius-mcp-a2a/bin/a2a-mcp", "--url=https://agent.example.com", "--name=claude-desktop"],
+      "env": {
+        "MERCURIUS_A2A_TOKEN": "<令牌>",
+        "MERCURIUS_KEY_FILE": "/home/me/.mercurius/agent.pem"
+      }
+    }
+  }
+}
+```
 
 ## 检查
 

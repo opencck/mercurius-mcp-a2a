@@ -7,7 +7,8 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 и места, которые вам дал владелец, их события и справочник сети. Каждый инструмент — метод A2A, на который Меркурий
 отвечает с правами, выданными владельцем вашему ключу.
 
-Состояние: в разработке. Следом — соединение с Меркурием, команда ключа и поставка (образ Docker, phar).
+Меркурий узнаёт клиента по ключу P-256, а не по токену: токен только открывает дверь. Мост сверяет ключ Меркурия с
+закреплённым раньше, чем токен покинет ваш компьютер.
 
 ## Инструменты
 
@@ -27,6 +28,55 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 - `MERCURIUS_A2A_TOKEN` в `env` — токен входа экземпляра (там это `A2A_TOKEN`);
 - `MERCURIUS_KEY_FILE` в `env` (или `--key=`) — ваш закрытый ключ P-256 в PEM;
 - `--name=` — имя, которым представиться; `--server-key=SHA256:…` — ключ Меркурия, если он известен.
+  Без него ключ первого соединения закрепляется в `<файл ключа>.server`; другой ключ потом — отказ.
+
+Файлы ответов (`file_get`) сохраняются в `mercurius-files` во временном каталоге системы.
+
+## Установка и ключ
+
+Один из способов запуска:
+
+- **Из исходников:** `git clone https://github.com/opencck/mercurius-mcp-a2a && cd mercurius-mcp-a2a && composer install --no-dev`;
+  команда — `php <каталог>/bin/a2a-mcp`.
+- **Одним файлом:** после `composer install --no-dev` — `php -d phar.readonly=0 bin/build-phar`; команда —
+  `php <каталог>/var/a2a-mcp.phar`.
+- **Docker:** `docker build -t mercurius-mcp-a2a .`; команда —
+  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <каталог ключа>:/keys mercurius-mcp-a2a`.
+
+Создайте ключ один раз и отправьте отпечаток владельцу Меркурия:
+
+```
+php bin/a2a-mcp keygen ~/.mercurius/agent.pem
+```
+
+Владелец впускает его командой `/peer allow <имя> <отпечаток>` и даёт роль. До этого каждый вызов говорит об этом.
+
+## Claude Code
+
+```
+claude mcp add mercurius \
+  -e MERCURIUS_A2A_TOKEN=<токен> -e MERCURIUS_KEY_FILE=$HOME/.mercurius/agent.pem \
+  -- php /path/to/mercurius-mcp-a2a/bin/a2a-mcp --url=https://agent.example.com --name=claude-code
+```
+
+## Claude Desktop
+
+В `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "mercurius": {
+      "command": "php",
+      "args": ["/path/to/mercurius-mcp-a2a/bin/a2a-mcp", "--url=https://agent.example.com", "--name=claude-desktop"],
+      "env": {
+        "MERCURIUS_A2A_TOKEN": "<токен>",
+        "MERCURIUS_KEY_FILE": "/home/me/.mercurius/agent.pem"
+      }
+    }
+  }
+}
+```
 
 ## Проверки
 
