@@ -1,0 +1,67 @@
+{
+    "name": "opencck/mercurius-mcp-a2a",
+    "description": "An MCP server over stdio that connects a client of MCP to a Mercurius agent over A2A: a private conversation, projects, places, events and the directory of its network; built on AMPHP",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "amphp",
+        "mcp",
+        "a2a",
+        "agent"
+    ],
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "amphp/amp": "^3",
+        "amphp/byte-stream": "^2",
+        "amphp/http-client": "^5",
+        "amphp/websocket-client": "^2",
+        "opencck/mercurius-peer": "dev-master"
+    },
+    "require-dev": {
+        "amphp/phpunit-util": "^3",
+        "phpstan/phpstan": "^2",
+        "phpunit/phpunit": "^9.6",
+        "psalm/plugin-phpunit": "^0.22.2",
+        "vimeo/psalm": "^6"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/opencck/mercurius-peer"
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "Mercurius\\McpA2a\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mercurius\\McpA2a\\Test\\": "test/"
+        }
+    },
+    "bin": [
+        "bin/a2a-mcp"
+    ],
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.27"
+        },
+        "allow-plugins": {}
+    },
+    "scripts": {
+        "test": "php -d zend.assertions=1 -d assert.exception=1 vendor/bin/phpunit",
+        "phpstan": "phpstan analyse --no-progress --memory-limit=1G",
+        "psalm": "psalm --no-progress --show-info=false",
+        "check": [
+            "@test",
+            "@phpstan",
+            "@psalm"
+        ]
+    }
+}
