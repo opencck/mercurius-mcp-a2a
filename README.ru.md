@@ -85,6 +85,28 @@ claude mcp add mercurius \
 }
 ```
 
+## Меркурий
+
+В поставку Меркурия мост не входит: с соседом-Меркурием обычно хватает его собственных инструментов сети. Чтобы
+поставить мост (например, сделать выданные соседом модели провайдером `mcp-<запись>`), попросите агента установить MCP
+из `https://github.com/opencck/mercurius-mcp-a2a` или пришлите архив: `mercurius.mcp.json` здесь — готовый план для
+`mcp_install`. Процесс записи не читает файлов участника, поэтому ключ — секрет:
+
+1. `php /workspace/mcp/a2a/current/bin/a2a-mcp keygen <файл>` создаёт ключ и печатает отпечаток; содержимое файла —
+   в секрет (`/secret`), файл удаляется.
+2. Владелец соседа пускает отпечаток (`/peer allow <имя> <отпечаток> <роль>`) и выдаёт токен.
+3. Запись; с `MERCURIUS_KEY` флаг `--server-key` обязателен:
+
+```json
+{
+  "command": "php",
+  "args": ["/workspace/mcp/a2a/current/bin/a2a-mcp", "--url=https://agent.example.com", "--name=helper", "--server-key=SHA256:<fingerprint>"],
+  "env": {"MERCURIUS_A2A_TOKEN": "{NEIGHBOUR_TOKEN}", "MERCURIUS_KEY": "{NEIGHBOUR_KEY}"}
+}
+```
+
+В общем `.mcp.json` владельцев запись ещё и делает выданные соседом модели провайдером `mcp-<запись>`.
+
 ## Проверки
 
 ```

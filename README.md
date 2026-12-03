@@ -85,6 +85,28 @@ In `claude_desktop_config.json`:
 }
 ```
 
+## Mercurius
+
+Mercurius does not ship the bridge: with a Mercurius neighbour its own network tools are usually enough. To use the
+bridge (for example, to make the models a neighbour gave a provider `mcp-<entry>`), ask the agent to install the MCP
+from `https://github.com/opencck/mercurius-mcp-a2a` or send it an archive: `mercurius.mcp.json` here is the ready plan
+for `mcp_install`. The process of an entry cannot read the member's files, so the key is a secret:
+
+1. `php /workspace/mcp/a2a/current/bin/a2a-mcp keygen <file>` makes the key and prints its fingerprint; the content of
+   the file goes into a secret (`/secret`), the file is deleted.
+2. The owner of the neighbour lets the fingerprint in (`/peer allow <name> <fingerprint> <role>`) and gives the token.
+3. The entry; with `MERCURIUS_KEY` the flag `--server-key` is required:
+
+```json
+{
+  "command": "php",
+  "args": ["/workspace/mcp/a2a/current/bin/a2a-mcp", "--url=https://agent.example.com", "--name=helper", "--server-key=SHA256:<fingerprint>"],
+  "env": {"MERCURIUS_A2A_TOKEN": "{NEIGHBOUR_TOKEN}", "MERCURIUS_KEY": "{NEIGHBOUR_KEY}"}
+}
+```
+
+In the owners' shared `.mcp.json` the entry also turns the models the neighbour gave into a provider `mcp-<entry>`.
+
 ## Checks
 
 ```

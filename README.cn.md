@@ -82,6 +82,26 @@ claude mcp add mercurius \
 }
 ```
 
+## Mercurius
+
+Mercurius 的发行版不包含此桥：与相邻的 Mercurius 通信时，通常其自带的网络工具就足够了。如需使用此桥（例如把邻居授予的模型变成提供方
+`mcp-<条目>`），请让代理从 `https://github.com/opencck/mercurius-mcp-a2a` 安装 MCP，或发送压缩包：本仓库中的
+`mercurius.mcp.json` 就是 `mcp_install` 的现成方案。条目的进程无法读取成员的文件，因此密钥以机密形式保存：
+
+1. `php /workspace/mcp/a2a/current/bin/a2a-mcp keygen <文件>` 生成密钥并打印其指纹；文件内容存入机密（`/secret`），然后删除文件。
+2. 邻居的所有者放行该指纹（`/peer allow <名称> <指纹> <角色>`）并提供令牌。
+3. 条目；使用 `MERCURIUS_KEY` 时必须给出 `--server-key`：
+
+```json
+{
+  "command": "php",
+  "args": ["/workspace/mcp/a2a/current/bin/a2a-mcp", "--url=https://agent.example.com", "--name=helper", "--server-key=SHA256:<fingerprint>"],
+  "env": {"MERCURIUS_A2A_TOKEN": "{NEIGHBOUR_TOKEN}", "MERCURIUS_KEY": "{NEIGHBOUR_KEY}"}
+}
+```
+
+在所有者共享的 `.mcp.json` 中，该条目还会把邻居授予的模型变成提供方 `mcp-<条目>`。
+
 ## 检查
 
 ```
