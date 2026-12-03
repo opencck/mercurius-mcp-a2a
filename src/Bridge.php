@@ -8,6 +8,7 @@ use Amp\Http\Client\HttpClientBuilder;
 use Amp\TimeoutCancellation;
 use Amp\Websocket\Client\Rfc6455ConnectionFactory;
 use Amp\Websocket\Client\Rfc6455Connector;
+use Amp\Websocket\Client\WebsocketConnectException;
 use Amp\Websocket\Client\WebsocketHandshake;
 use Amp\Websocket\Parser\Rfc6455ParserFactory;
 use Amp\Websocket\PeriodicHeartbeatQueue;
@@ -27,7 +28,18 @@ use function Amp\delay;
  * spec: brief/network.md#мост-mcpa2a
  */
 final class Bridge {
-    /** @throws RuntimeException the options are not complete or the key file is not a key */
+    /** A WebSocket upgrade answered 401 or 403 is a refused entrance token, not a server that does not answer. */
+    public static function entrance(\Throwable $e): \Throwable {
+        $status = $e instanceof WebsocketConnectException ? $e->getResponse()->getStatus() : 0;
+        return in_array($status, [401, 403], true)
+            ? new RuntimeException('Mercurius did not take the entrance token (MERCURIUS_A2A_TOKEN), HTTP ' . $status)
+            : $e;
+    }
+
+    /**
+     * @throws RuntimeException the options are not complete
+     * @throws \DomainException the key file is not a key P-256
+     */
     public static function tools(Options $options): NetworkTools {
         $missing = $options->missing();
         if ($missing !== null || $options->url === null || $options->token === null || $options->keyFile === null) {
@@ -47,7 +59,11 @@ final class Bridge {
                 throw new RuntimeException('not a websocket address');
             }
             $handshake = (new WebsocketHandshake($url, ['authorization' => 'Bearer ' . $token]))->withTcpConnectTimeout(10)->withTlsHandshakeTimeout(10);
-            return new WebsocketChannel($connector->connect($handshake, new TimeoutCancellation(20)));
+            try {
+                return new WebsocketChannel($connector->connect($handshake, new TimeoutCancellation(20)));
+            } catch (\Throwable $e) {
+                throw self::entrance($e);
+            }
         };
         $client = new A2aClient(HttpClientBuilder::buildDefault(), $identity, connect: $connect, name: $options->name === '' ? 'mcp' : $options->name);
         $events = new EventBuffer();

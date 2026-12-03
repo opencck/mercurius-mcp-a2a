@@ -128,6 +128,26 @@ final class ConnectionTest extends AsyncTestCase {
         }
     }
 
+    /** the proof of the card does not sign its WebSocket address: the token goes only to the host of --url over TLS */
+    public function testTheTokenDoesNotGoToAnotherSocketAddress(): void {
+        foreach (['wss://evil.example/a2a/ws', 'ws://agent.example.com/a2a/ws'] as $url) {
+            $http = new FakeMercurius($this->server, static fn(): array => [], ws: $url);
+            $opened = false;
+            try {
+                $this->connection($http, null, static function () use (&$opened): A2aSocket {
+                    $opened = true;
+                    throw new RuntimeException('opened');
+                })->request('ListPlaces', []);
+                self::fail('a request went to ' . $url);
+            } catch (RuntimeException $e) {
+                self::assertStringContainsString($url, $e->getMessage());
+            }
+            self::assertFalse($opened, $url);
+            self::assertSame(['GET /.well-known/agent-card.json'], $http->seen);
+            unlink($this->dir . '/key.pem.server');
+        }
+    }
+
     public function testTheCardIsTheProvenOne(): void {
         $http = new FakeMercurius($this->server, static fn(): array => []);
 
@@ -135,7 +155,7 @@ final class ConnectionTest extends AsyncTestCase {
     }
 
     public function testEventsOfALiveConnectionWaitInTheBuffer(): void {
-        $http = new FakeMercurius($this->server, static fn(): array => [], ws: true);
+        $http = new FakeMercurius($this->server, static fn(): array => [], ws: 'wss://agent.example.com/a2a/ws');
         [$ours, $theirs] = QueueChannel::pair();
         $server = A2aSocket::accepted($theirs, static fn(array $request): array => ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => ['streams' => [], 'method' => $request['method'] ?? null]]);
         $socket = A2aSocket::accepted($ours, static fn(array $request): array => ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => []]);
@@ -159,7 +179,7 @@ final class FakeMercurius implements DelegateHttpClient {
     public bool $tokenSeen = false;
 
     /** @param \Closure(string, array<array-key, mixed>): array<string, mixed> $result */
-    public function __construct(private readonly AgentIdentity $key, private readonly \Closure $result, private readonly string $refuse = '', private readonly bool $ws = false) {}
+    public function __construct(private readonly AgentIdentity $key, private readonly \Closure $result, private readonly string $refuse = '', private readonly string $ws = '') {}
 
     public function request(Request $request, Cancellation $cancellation): Response {
         $uri = $request->getUri();
@@ -168,7 +188,7 @@ final class FakeMercurius implements DelegateHttpClient {
         if ($uri->getPath() === '/.well-known/agent-card.json') {
             parse_str($uri->getQuery(), $query);
             $nonce = isset($query['nonce']) && is_string($query['nonce']) ? $query['nonce'] : '';
-            $card = ['name' => 'Mercurius', 'mercurius' => ['publicKey' => $this->key->publicKey, 'proof' => $this->key->sign(AgentIdentity::cardProofData($nonce, 'https://agent.example.com'))] + ($this->ws ? ['transport' => 'ws', 'ws' => 'wss://agent.example.com/a2a/ws'] : [])];
+            $card = ['name' => 'Mercurius', 'mercurius' => ['publicKey' => $this->key->publicKey, 'proof' => $this->key->sign(AgentIdentity::cardProofData($nonce, 'https://agent.example.com'))] + ($this->ws !== '' ? ['transport' => 'ws', 'ws' => $this->ws] : [])];
             return new Response('1.1', 200, null, ['content-type' => 'application/json'], (string) json_encode($card), $request);
         }
         /** @var mixed $sent */

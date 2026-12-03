@@ -78,6 +78,7 @@ final class Connection implements Link {
         if (A2aClient::transport($peer) !== 'ws') {
             return null;
         }
+        $this->checkSocketUrl(A2aClient::socketUrl($peer));
         $socket = $this->socketOf === null ? $this->client->connect($peer, $this->token) : ($this->socketOf)($peer);
         if ($socket !== $this->socket) {
             $this->socket = $socket;
@@ -89,6 +90,19 @@ final class Connection implements Link {
             });
         }
         return $socket;
+    }
+
+    /**
+     * The proof of the card signs the address of Mercurius but not the address of its WebSocket: the token goes there
+     * only on the same host as --url, and over TLS unless that host is this computer.
+     */
+    private function checkSocketUrl(string $socket): void {
+        $host = parse_url($this->url, PHP_URL_HOST);
+        $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+        $scheme = parse_url($socket, PHP_URL_SCHEME);
+        if (!is_string($host) || parse_url($socket, PHP_URL_HOST) !== $host || !($scheme === 'wss' || ($scheme === 'ws' && $local))) {
+            throw new RuntimeException('The card names a WebSocket at ' . $socket . ', not wss:// on the host of ' . $this->url . ': the token is not sent there');
+        }
     }
 
     /**

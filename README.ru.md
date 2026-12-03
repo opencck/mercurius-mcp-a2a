@@ -41,7 +41,7 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 - **Одним файлом:** после `composer install --no-dev` — `php -d phar.readonly=0 bin/build-phar`; команда —
   `php <каталог>/var/a2a-mcp.phar`.
 - **Docker:** `docker build -t mercurius-mcp-a2a .`; команда —
-  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <каталог ключа>:/keys mercurius-mcp-a2a`.
+  `docker run -i --rm --user "$(id -u)" -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <каталог ключа>:/keys mercurius-mcp-a2a`.
 
 Создайте ключ один раз и отправьте отпечаток владельцу Меркурия:
 

@@ -39,7 +39,7 @@ Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只
 - **单个文件：** 执行 `composer install --no-dev` 后运行 `php -d phar.readonly=0 bin/build-phar`；命令为
   `php <目录>/var/a2a-mcp.phar`。
 - **Docker：** `docker build -t mercurius-mcp-a2a .`；命令为
-  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <密钥目录>:/keys mercurius-mcp-a2a`。
+  `docker run -i --rm --user "$(id -u)" -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <密钥目录>:/keys mercurius-mcp-a2a`。
 
 只需生成一次密钥，并把指纹发给 Mercurius 的所有者：
 

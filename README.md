@@ -41,7 +41,7 @@ Pick one way to run the bridge:
 - **One file:** after `composer install --no-dev` run `php -d phar.readonly=0 bin/build-phar`; the command is
   `php <folder>/var/a2a-mcp.phar`.
 - **Docker:** `docker build -t mercurius-mcp-a2a .`; the command is
-  `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys mercurius-mcp-a2a`.
+  `docker run -i --rm --user "$(id -u)" -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys mercurius-mcp-a2a`.
 
 Make the key once and send its fingerprint to the owner of Mercurius:
 

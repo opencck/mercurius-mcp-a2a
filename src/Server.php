@@ -92,8 +92,9 @@ final class Server {
         $name = is_string($named) ? $named : '';
         try {
             $this->tools ??= ($this->build)();
-        } catch (\RuntimeException $e) {
-            // a key file that is not a key: the client sees why, the server keeps serving
+        } catch (\Throwable $e) {
+            // a key file that is not a key (DomainException of AgentIdentity) or another broken setup: the client sees
+            // why, the server keeps serving
             return ['content' => [['type' => 'text', 'text' => $e->getMessage()]], 'isError' => true];
         }
         return $this->tools->call($name, is_array($args) ? $args : []);

@@ -1,7 +1,7 @@
 # The bridge as an image: `docker build -t mercurius-mcp-a2a .`, then a client of MCP runs
-# `docker run -i --rm -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys
+# `docker run -i --rm --user "$(id -u)" -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys
 #  mercurius-mcp-a2a --url=https://…`. The key of Mercurius is pinned next to the key file, so the folder is writable.
-# Make the key once: `docker run --rm -v <folder>:/keys mercurius-mcp-a2a keygen /keys/agent.pem`.
+# --user: the key folder keeps its owner on the host. Make the key once: `docker run --rm --user "$(id -u)" -v <folder>:/keys mercurius-mcp-a2a keygen /keys/agent.pem`.
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./

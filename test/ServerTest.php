@@ -83,7 +83,8 @@ final class ServerTest extends TestCase {
 
     public function testAKeyFileThatIsNotAKeyIsAnErrorOfTheCall(): void {
         $server = new Server(Options::from(['a2a-mcp', '--url=https://a.example.com'], ['MERCURIUS_A2A_TOKEN' => 't', 'MERCURIUS_KEY_FILE' => '/k.pem']), static function (): NetworkTools {
-            throw new \RuntimeException('no readable key file /k.pem');
+            // what AgentIdentity::fromPem throws for a file that is not a private key P-256
+            throw new \DomainException('not a key P-256 in /k.pem');
         });
 
         $result = self::answer($server, ['id' => 6, 'method' => 'tools/call', 'params' => ['name' => 'places', 'arguments' => []]])['result'] ?? null;
