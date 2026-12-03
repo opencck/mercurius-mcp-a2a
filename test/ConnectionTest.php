@@ -19,6 +19,7 @@ use Mercurius\Peer\A2aClient;
 use Mercurius\Peer\A2aSocket;
 use Mercurius\Peer\AgentIdentity;
 use Mercurius\Peer\Mcp\EventBuffer;
+use Mercurius\Peer\Models\ModelCallError;
 use RuntimeException;
 
 use function Amp\delay;
@@ -148,6 +149,67 @@ final class ConnectionTest extends AsyncTestCase {
         }
     }
 
+    /** spec: brief/network.md#модели-через-mcp — a model is called by the methods of models of A2A */
+    public function testAModelIsCalledOverHttp(): void {
+        $asked = [];
+        $http = new FakeMercurius($this->server, static function (string $method, array $params) use (&$asked): array {
+            $asked[] = [$method, $params];
+            return ['text' => 'Привет', 'usage' => ['input' => 3, 'output' => 2]];
+        });
+
+        $result = $this->connection($http)->modelCall('mcp-1', 'gpt', 'chat', ['messages' => [['role' => 'user', 'content' => 'Привет']]]);
+
+        self::assertSame('Привет', $result['text'] ?? null);
+        [$method, $params] = $asked[0] ?? ['', []];
+        self::assertSame('CallModel', $method);
+        self::assertSame(['mcp-1', 'gpt', 'chat', false], [$params['call'] ?? null, $params['model'] ?? null, $params['kind'] ?? null, $params['stream'] ?? null]);
+        self::assertSame([$this->me->fingerprint()], $params['path'] ?? null, 'the client is the start of the path');
+    }
+
+    public function testARefusalOfAModelKeepsItsKind(): void {
+        $http = new FakeMercurius($this->server, static fn(): array => [], 'The limit is over', errorData: ['kind' => 'rate_limited', 'reason' => 'limit', 'resetsAt' => 1_800_000_000]);
+
+        try {
+            $this->connection($http)->modelCall('mcp-2', 'gpt', 'chat', ['messages' => []]);
+            self::fail('a refusal was not thrown');
+        } catch (ModelCallError $e) {
+            self::assertSame(['rate_limited', 'limit', 1_800_000_000], [$e->kind, $e->reason, $e->resetsAt]);
+        }
+    }
+
+    public function testFilesOfACallGoOverTheLiveConnection(): void {
+        $http = new FakeMercurius($this->server, static fn(): array => [], ws: 'wss://agent.example.com/a2a/ws');
+        [$ours, $theirs] = QueueChannel::pair();
+        $given = '';
+        $server = A2aSocket::accepted($theirs, static function (array $request) use (&$given): array {
+            $result = match ($request['method'] ?? null) {
+                'PutFilePart' => (static function () use ($request, &$given): array {
+                    $given .= (string) base64_decode(self::text($request, 'params', 'raw'), true);
+                    return ['file' => 'f9'];
+                })(),
+                'GetFilePart' => ['raw' => base64_encode('кадр'), 'last' => true],
+                default => [],
+            };
+            return ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => $result];
+        });
+        $socket = A2aSocket::accepted($ours, static fn(array $request): array => ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => []]);
+        $connection = $this->connection($http, null, static fn(): A2aSocket => $socket);
+
+        self::assertSame('f9', $connection->putFile('clip.mp4', 'video/mp4', 'байты'));
+        self::assertSame('байты', $given);
+        self::assertSame('кадр', $connection->getFile('r1', 1000));
+        $server->close();
+    }
+
+    /** A string deep in a message, or an empty one. */
+    private static function text(mixed $value, string ...$keys): string {
+        if ($keys === []) {
+            return is_string($value) ? $value : '';
+        }
+        $key = array_shift($keys);
+        return is_array($value) && array_key_exists($key, $value) ? self::text($value[$key], ...$keys) : '';
+    }
+
     public function testTheCardIsTheProvenOne(): void {
         $http = new FakeMercurius($this->server, static fn(): array => []);
 
@@ -179,7 +241,8 @@ final class FakeMercurius implements DelegateHttpClient {
     public bool $tokenSeen = false;
 
     /** @param \Closure(string, array<array-key, mixed>): array<string, mixed> $result */
-    public function __construct(private readonly AgentIdentity $key, private readonly \Closure $result, private readonly string $refuse = '', private readonly string $ws = '') {}
+    /** @param array<string, mixed> $errorData */
+    public function __construct(private readonly AgentIdentity $key, private readonly \Closure $result, private readonly string $refuse = '', private readonly string $ws = '', private readonly array $errorData = []) {}
 
     public function request(Request $request, Cancellation $cancellation): Response {
         $uri = $request->getUri();
@@ -197,7 +260,7 @@ final class FakeMercurius implements DelegateHttpClient {
         $method = isset($sent['method']) && is_string($sent['method']) ? $sent['method'] : '';
         $params = isset($sent['params']) && is_array($sent['params']) ? $sent['params'] : [];
         $answer = $this->refuse !== ''
-            ? ['jsonrpc' => '2.0', 'id' => $sent['id'] ?? null, 'error' => ['code' => -32050, 'message' => $this->refuse]]
+            ? ['jsonrpc' => '2.0', 'id' => $sent['id'] ?? null, 'error' => ['code' => -32050, 'message' => $this->refuse] + ($this->errorData === [] ? [] : ['data' => $this->errorData])]
             : ['jsonrpc' => '2.0', 'id' => $sent['id'] ?? null, 'result' => ($this->result)($method, $params)];
         $body = (string) json_encode($answer);
         $nonce = $request->getHeader('x-a2a-nonce') ?? '';

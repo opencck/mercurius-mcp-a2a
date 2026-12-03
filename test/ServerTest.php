@@ -51,6 +51,8 @@ final class ServerTest extends TestCase {
         self::assertIsArray($result);
         self::assertSame(Server::PROTOCOL, $result['protocolVersion'] ?? null);
         self::assertSame('mercurius-mcp-a2a', is_array($result['serverInfo'] ?? null) ? ($result['serverInfo']['name'] ?? null) : null);
+        // spec: brief/network.md#модели-через-mcp — a Mercurius that connects this server gets a provider of its models
+        self::assertStringContainsString('"experimental":{"mercurius.models":{"version":1,"catalog":"models_list"}}', (string) json_encode($result));
     }
 
     public function testToolsAreThoseOfTheNetwork(): void {
@@ -120,5 +122,21 @@ final class CardLink implements Link {
 
     public function download(string $id, string $name): array {
         return ['name' => $name, 'bytes' => ''];
+    }
+
+    public function modelCall(string $call, string $model, string $kind, array $request): array {
+        return [];
+    }
+
+    public function modelState(string $call): array {
+        return [];
+    }
+
+    public function putFile(string $name, string $mime, string $bytes): string {
+        return '';
+    }
+
+    public function getFile(string $id, int $max): string {
+        return '';
     }
 }

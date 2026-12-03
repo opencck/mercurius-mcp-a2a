@@ -10,8 +10,13 @@ use Mercurius\Peer\A2aSocket;
 use Mercurius\Peer\AgentIdentity;
 use Mercurius\Peer\Mcp\EventBuffer;
 use Mercurius\Peer\Mcp\Link;
+use Mercurius\Peer\Models\ModelCallError;
 use RuntimeException;
 use SensitiveParameter;
+
+use function Amp\File\deleteFile;
+use function Amp\File\read;
+use function Amp\File\write;
 
 /**
  * The bridge's way to Mercurius. The card proves its key, and the key is checked against the pinned one before the
@@ -59,6 +64,56 @@ final class Connection implements Link {
 
     public function download(string $id, string $name): array {
         return $this->guarded(fn(): array => $this->client->download($this->peer(), $this->token, $id, $name));
+    }
+
+    // spec: brief/network.md#модели-через-mcp — models of Mercurius go through the methods of models of A2A
+    public function modelCall(string $call, string $model, string $kind, array $request): array {
+        return $this->guarded(fn(): array => $this->client->callModel($this->target(), $this->token, $call, $model, $kind, $request, [], false)->result());
+    }
+
+    public function modelState(string $call): array {
+        return $this->guarded(fn(): array => $this->client->modelCall($this->target(), $this->token, $call));
+    }
+
+    public function putFile(string $name, string $mime, string $bytes): string {
+        return $this->guarded(function () use ($name, $mime, $bytes): string {
+            $path = $this->temporary();
+            try {
+                write($path, $bytes);
+                return $this->client->putFile($this->target(), $this->token, $path, $name, $mime, null);
+            } finally {
+                $this->forget($path);
+            }
+        });
+    }
+
+    public function getFile(string $id, int $max): string {
+        return $this->guarded(function () use ($id, $max): string {
+            $path = $this->temporary();
+            try {
+                $this->client->getFile($this->target(), $this->token, $id, $path, $max);
+                return read($path);
+            } finally {
+                $this->forget($path);
+            }
+        });
+    }
+
+    /** The live connection when there is one: files go there in parts; otherwise Mercurius by its address. */
+    private function target(): Endpoint|A2aSocket {
+        return $this->socket() ?? $this->peer();
+    }
+
+    private function temporary(): string {
+        return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'mcp-a2a-' . bin2hex(random_bytes(8));
+    }
+
+    private function forget(string $path): void {
+        try {
+            deleteFile($path);
+        } catch (\Throwable) {
+            // the file was never written
+        }
     }
 
     /** Mercurius with a proven card and the pinned key; the card is read again after it moved. */
@@ -120,7 +175,8 @@ final class Connection implements Link {
                 $this->socket = null;
                 return $call();
             }
-        } catch (ServerKeyRefused $e) {
+        } catch (ServerKeyRefused | ModelCallError $e) {
+            // a refusal of a model keeps its kind: the provider of the client decides by it
             throw $e;
         } catch (RuntimeException $e) {
             throw new RuntimeException($this->told($e->getMessage()), 0, $e);

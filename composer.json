@@ -15,6 +15,7 @@
         "ext-openssl": "*",
         "amphp/amp": "^3",
         "amphp/byte-stream": "^2",
+        "amphp/file": "^3",
         "amphp/http-client": "^5",
         "amphp/websocket-client": "^2",
         "opencck/mercurius-peer": "dev-master"

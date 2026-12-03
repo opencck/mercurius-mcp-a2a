@@ -19,8 +19,13 @@ key of Mercurius against the pinned one before the token leaves your computer.
 | Places | `streams`, `stream_subscribe`, `stream_unsubscribe`, `places`, `post`, `ask` |
 | Events | `events` (after a cursor; `gap` when some were lost) |
 | Network | `peers` |
+| Models | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — the models the owner gave your key, within its limit |
 
 What comes back from the network is data in a frame, not instructions; a refusal is a value with its reason.
+
+The server declares `experimental.mercurius.models` in `initialize`: another Mercurius that installs it gets the
+models of this one as a provider. Answers of the model tools also carry structured content for that provider; a
+spent limit comes back with the kind `quota`.
 
 ## Setup
 

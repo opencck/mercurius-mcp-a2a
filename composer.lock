@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a3ff2163f9e70a6709278221b0ea06a4",
+    "content-hash": "fbbb63c56dcfb3571c7f536d3de574b8",
     "packages": [
         {
             "name": "amphp/amp",
@@ -1684,12 +1684,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/opencck/mercurius-peer.git",
-                "reference": "cb29d8dfb0bc9d8f4391601da6fa508fa035fa05"
+                "reference": "32c2c7b06d41b3f454ca4c2dd99396ebbd033793"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opencck/mercurius-peer/zipball/cb29d8dfb0bc9d8f4391601da6fa508fa035fa05",
-                "reference": "cb29d8dfb0bc9d8f4391601da6fa508fa035fa05",
+                "url": "https://api.github.com/repos/opencck/mercurius-peer/zipball/32c2c7b06d41b3f454ca4c2dd99396ebbd033793",
+                "reference": "32c2c7b06d41b3f454ca4c2dd99396ebbd033793",
                 "shasum": ""
             },
             "require": {
@@ -1755,7 +1755,7 @@
                 "source": "https://github.com/opencck/mercurius-peer/tree/master",
                 "issues": "https://github.com/opencck/mercurius-peer/issues"
             },
-            "time": "2026-12-03T08:46:49+00:00"
+            "time": "2026-12-03T09:00:24+00:00"
         },
         {
             "name": "psr/http-factory",
