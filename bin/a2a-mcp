@@ -1,0 +1,43 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// An MCP server over stdio that connects a client of MCP to Mercurius over A2A. Make the key of the client once:
+// `php bin/a2a-mcp keygen <file>` prints its fingerprint for the owner of Mercurius (/peer allow <name> <fingerprint>).
+// Then run `php bin/a2a-mcp --url=https://… [--name=…] [--server-key=SHA256:…] [--key=<file>]`; from the environment:
+// MERCURIUS_A2A_TOKEN (the entrance token of the instance) and MERCURIUS_KEY_FILE (when --key is not given).
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use Mercurius\McpA2a\Bridge;
+use Mercurius\McpA2a\Keygen;
+use Mercurius\McpA2a\Options;
+use Mercurius\McpA2a\Server;
+
+$args = array_values(array_filter($argv, 'is_string'));
+if (($args[1] ?? '') === 'keygen') {
+    if (($args[2] ?? '') === '') {
+        fwrite(STDERR, "usage: a2a-mcp keygen <file>\n");
+        exit(2);
+    }
+    try {
+        $fingerprint = Keygen::create($args[2]);
+    } catch (RuntimeException $e) {
+        fwrite(STDERR, $e->getMessage() . "\n");
+        exit(1);
+    }
+    fwrite(STDOUT, $fingerprint . "\nThe owner of Mercurius lets this key in with: /peer allow <name> " . $fingerprint . "\n");
+    exit(0);
+}
+try {
+    /** @var array<string, string> $env */
+    $env = getenv();
+    $options = Options::from($args, $env);
+} catch (InvalidArgumentException $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(2);
+}
+(new Server($options, static fn() => Bridge::tools($options)))->serve(Amp\ByteStream\getStdin(), Amp\ByteStream\getStdout());
+// stdin ended: the client is gone; a live connection to Mercurius would hold the event loop, so the process ends here
+exit(0);

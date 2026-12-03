@@ -81,6 +81,18 @@ final class ServerTest extends TestCase {
         self::assertSame(1, $this->built);
     }
 
+    public function testAKeyFileThatIsNotAKeyIsAnErrorOfTheCall(): void {
+        $server = new Server(Options::from(['a2a-mcp', '--url=https://a.example.com'], ['MERCURIUS_A2A_TOKEN' => 't', 'MERCURIUS_KEY_FILE' => '/k.pem']), static function (): NetworkTools {
+            throw new \RuntimeException('no readable key file /k.pem');
+        });
+
+        $result = self::answer($server, ['id' => 6, 'method' => 'tools/call', 'params' => ['name' => 'places', 'arguments' => []]])['result'] ?? null;
+
+        self::assertIsArray($result);
+        self::assertTrue($result['isError'] ?? null);
+        self::assertStringContainsString('/k.pem', (string) json_encode($result, JSON_UNESCAPED_SLASHES));
+    }
+
     public function testBrokenLinesAndUnknownMethods(): void {
         $server = $this->server();
 

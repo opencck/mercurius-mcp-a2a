@@ -90,7 +90,12 @@ final class Server {
         /** @var mixed $named */
         $named = $params['name'] ?? null;
         $name = is_string($named) ? $named : '';
-        $this->tools ??= ($this->build)();
+        try {
+            $this->tools ??= ($this->build)();
+        } catch (\RuntimeException $e) {
+            // a key file that is not a key: the client sees why, the server keeps serving
+            return ['content' => [['type' => 'text', 'text' => $e->getMessage()]], 'isError' => true];
+        }
         return $this->tools->call($name, is_array($args) ? $args : []);
     }
 }
