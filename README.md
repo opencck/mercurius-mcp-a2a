@@ -31,7 +31,9 @@ spent limit comes back with the kind `quota`.
 
 - `--url=https://<the address of Mercurius>` — `http://` only for this computer;
 - `MERCURIUS_A2A_TOKEN` in `env` — the entrance token of the instance (`A2A_TOKEN` there);
-- `MERCURIUS_KEY_FILE` in `env` (or `--key=`) — your private key P-256 in PEM;
+- `MERCURIUS_KEY_FILE` in `env` (or `--key=`) — your private key P-256 in PEM; or `MERCURIUS_KEY` — the key itself
+  (PEM, or its base64 on one line) when the process cannot read a file, as in the sandbox of Mercurius; then
+  `--server-key` is required, there is no file to pin it in;
 - `--name=` — the name to introduce yourself with; `--server-key=SHA256:…` — the key of Mercurius, if you know it.
   Without it the key of the first connection is pinned in `<key file>.server`; another key later is refused.
 

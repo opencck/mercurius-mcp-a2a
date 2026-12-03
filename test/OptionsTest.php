@@ -6,6 +6,7 @@ namespace Mercurius\McpA2a\Test;
 
 use InvalidArgumentException;
 use Mercurius\McpA2a\Options;
+use Mercurius\Peer\AgentIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,6 +28,21 @@ final class OptionsTest extends TestCase {
 
     public function testKeyFileMayComeAsAnArgument(): void {
         self::assertSame('/keys/a.pem', Options::from(['a2a-mcp', '--url=https://a.example.com', '--key=/keys/a.pem'], ['MERCURIUS_A2A_TOKEN' => 't'])->keyFile);
+    }
+
+    public function testTheKeyMayComeFromTheEnvironmentWithThePinnedKeyOfTheServer(): void {
+        $key = AgentIdentity::generate();
+        $pem = $key->privatePem();
+        $oneLine = (string) preg_replace('~-----[^-]+-----|\s~', '', $pem);
+
+        foreach ([$pem, $oneLine] as $given) {
+            $options = Options::from(['a2a-mcp', '--url=https://a.example.com', '--server-key=' . self::PRINT], ['MERCURIUS_A2A_TOKEN' => 't', 'MERCURIUS_KEY' => $given]);
+            self::assertNull($options->missing());
+            self::assertSame($key->fingerprint(), AgentIdentity::fromPem($options->pem())->fingerprint());
+        }
+        $unpinned = Options::from(['a2a-mcp', '--url=https://a.example.com'], ['MERCURIUS_A2A_TOKEN' => 't', 'MERCURIUS_KEY' => $pem]);
+        self::assertStringContainsString('--server-key', (string) $unpinned->missing(), 'no file to pin the key of Mercurius in');
+        self::assertStringNotContainsString('BEGIN', print_r($unpinned, true), 'the key is not printed');
     }
 
     public function testMissingPartsAreNamedWithoutTheToken(): void {

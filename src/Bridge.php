@@ -42,14 +42,10 @@ final class Bridge {
      */
     public static function tools(Options $options): NetworkTools {
         $missing = $options->missing();
-        if ($missing !== null || $options->url === null || $options->token === null || $options->keyFile === null) {
+        if ($missing !== null || $options->url === null || $options->token === null) {
             throw new RuntimeException($missing ?? 'not set up');
         }
-        $pem = is_readable($options->keyFile) ? file_get_contents($options->keyFile) : false;
-        if ($pem === false) {
-            throw new RuntimeException('no readable key file ' . $options->keyFile . ' (make one: a2a-mcp keygen <file>)');
-        }
-        $identity = AgentIdentity::fromPem($pem);
+        $identity = AgentIdentity::fromPem($options->pem());
         $connector = new Rfc6455Connector(new Rfc6455ConnectionFactory(
             heartbeatQueue: new PeriodicHeartbeatQueue(heartbeatPeriod: 10, queuedPingLimit: 3),
             parserFactory: new Rfc6455ParserFactory(messageSizeLimit: WebsocketChannel::FILES_MAX),
@@ -67,7 +63,7 @@ final class Bridge {
         };
         $client = new A2aClient(HttpClientBuilder::buildDefault(), $identity, connect: $connect, name: $options->name === '' ? 'mcp' : $options->name);
         $events = new EventBuffer();
-        $connection = new Connection($options->url, $options->token, $client, new ServerKeyPin($options->keyFile . '.server', $options->serverKey), $events, $identity->fingerprint());
+        $connection = new Connection($options->url, $options->token, $client, new ServerKeyPin($options->pinFile(), $options->serverKey), $events, $identity->fingerprint());
         $files = new Files(sys_get_temp_dir() . '/mercurius-files');
         return new NetworkTools($connection, $events, $files->read(...), $files->save(...), static fn(float $seconds) => delay($seconds));
     }

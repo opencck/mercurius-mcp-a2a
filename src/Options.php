@@ -21,7 +21,35 @@ final class Options {
         public readonly ?string $serverKey,
         #[\SensitiveParameter] public readonly ?string $token,
         public readonly ?string $keyFile,
+        #[\SensitiveParameter] private readonly ?string $key = null,
     ) {}
+
+    /**
+     * The private key of the client: from MERCURIUS_KEY (PEM, or its base64 on one line — a secret of Mercurius is one
+     * line), else from the key file.
+     *
+     * @throws \RuntimeException no key to read
+     */
+    public function pem(): string {
+        if ($this->key !== null) {
+            if (str_contains($this->key, '-----BEGIN')) {
+                return $this->key;
+            }
+            $body = chunk_split((string) preg_replace('~\s+~', '', $this->key), 64, "\n");
+            $pkcs8 = "-----BEGIN PRIVATE KEY-----\n" . $body . "-----END PRIVATE KEY-----\n";
+            return openssl_pkey_get_private($pkcs8) !== false ? $pkcs8 : "-----BEGIN EC PRIVATE KEY-----\n" . $body . "-----END EC PRIVATE KEY-----\n";
+        }
+        $pem = $this->keyFile !== null && is_readable($this->keyFile) ? file_get_contents($this->keyFile) : false;
+        if ($pem === false) {
+            throw new \RuntimeException('no readable key file ' . (string) $this->keyFile . ' (make one: a2a-mcp keygen <file>)');
+        }
+        return $pem;
+    }
+
+    /** Where the key of Mercurius is pinned at the first connection; null — nowhere, it has to be given. */
+    public function pinFile(): ?string {
+        return $this->key === null && $this->keyFile !== null ? $this->keyFile . '.server' : null;
+    }
 
     /**
      * @param list<string> $argv
@@ -51,7 +79,7 @@ final class Options {
         if ($serverKey !== null && preg_match('~^SHA256:[0-9a-f]{64}$~D', $serverKey) !== 1) {
             throw new InvalidArgumentException('--server-key is a fingerprint SHA256:<64 hex digits>');
         }
-        return new self($url, $value('name') ?? '', $serverKey, $secret('MERCURIUS_A2A_TOKEN'), $value('key') ?? $secret('MERCURIUS_KEY_FILE'));
+        return new self($url, $value('name') ?? '', $serverKey, $secret('MERCURIUS_A2A_TOKEN'), $value('key') ?? $secret('MERCURIUS_KEY_FILE'), $secret('MERCURIUS_KEY'));
     }
 
     /** What the setup lacks; null — nothing. */
@@ -59,13 +87,14 @@ final class Options {
         $missing = array_keys(array_filter([
             '--url=https://<the address of Mercurius>' => $this->url === null,
             'MERCURIUS_A2A_TOKEN (the entrance token of the instance, in env)' => $this->token === null,
-            'MERCURIUS_KEY_FILE (the key file, made by: a2a-mcp keygen <file>)' => $this->keyFile === null,
+            'MERCURIUS_KEY_FILE (the key file, made by: a2a-mcp keygen <file>) or MERCURIUS_KEY (the key itself, in env)' => $this->keyFile === null && $this->key === null,
+            '--server-key=SHA256:<the fingerprint of Mercurius> (needed with MERCURIUS_KEY: there is no file to pin it in)' => $this->key !== null && $this->serverKey === null,
         ]));
         return $missing === [] ? null : 'This entry is not set up: ' . implode('; ', $missing);
     }
 
-    /** @return array<string, mixed> the token is not shown */
+    /** @return array<string, mixed> the token and the key are not shown */
     public function __debugInfo(): array {
-        return ['url' => $this->url, 'name' => $this->name, 'serverKey' => $this->serverKey, 'token' => $this->token === null ? null : '***', 'keyFile' => $this->keyFile];
+        return ['url' => $this->url, 'name' => $this->name, 'serverKey' => $this->serverKey, 'token' => $this->token === null ? null : '***', 'keyFile' => $this->keyFile, 'key' => $this->key === null ? null : '***'];
     }
 }
