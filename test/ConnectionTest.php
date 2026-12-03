@@ -232,6 +232,57 @@ final class ConnectionTest extends AsyncTestCase {
         self::assertSame(['PlaceEvent'], array_column($this->events->after(0, 10)['events'], 'kind'), 'only events of projects, places and tasks are kept');
         self::assertSame(['GET /.well-known/agent-card.json'], $http->seen, 'nothing went over HTTP but the card');
     }
+
+    /** A connection the proxy dropped while idle looks open until the first frame: it is checked and opened again before the call. */
+    public function testAnIdleConnectionThatDroppedIsOpenedAgainBeforeTheCall(): void {
+        $http = new FakeMercurius($this->server, static fn(): array => [], ws: 'wss://agent.example.com/a2a/ws');
+        $dropped = A2aSocket::accepted(new DroppedChannel(), static fn(array $request): array => []);
+        $dropped->lastUsed = microtime(true) - 600.0;
+        [$ours, $theirs] = QueueChannel::pair();
+        /** @var list<string> $asked */
+        $asked = [];
+        $server = A2aSocket::accepted($theirs, static function (array $request) use (&$asked): array {
+            $asked[] = self::text($request, 'method');
+            return ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => ['streams' => []]];
+        });
+        $fresh = A2aSocket::accepted($ours, static fn(array $request): array => ['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'result' => []]);
+        $connection = $this->connection($http, null, static fn(): A2aSocket => $dropped->alive() ? $dropped : $fresh);
+
+        self::assertSame(['streams' => []], $connection->request('ListStreams', []));
+        self::assertSame(['ListStreams'], $asked, 'the call went once, over the new connection');
+        $server->close();
+    }
+}
+
+/** A connection that looks open but is gone: the first frame sent finds it closed. */
+final class DroppedChannel implements A2aChannel {
+    private bool $closed = false;
+    /** @var \Amp\DeferredFuture<null> */
+    private \Amp\DeferredFuture $end;
+
+    public function __construct() {
+        $this->end = new \Amp\DeferredFuture();
+    }
+
+    public function send(string $text): void {
+        $this->close();
+    }
+
+    public function receive(?Cancellation $cancellation = null): ?string {
+        $this->end->getFuture()->await($cancellation);
+        return null;
+    }
+
+    public function close(): void {
+        if (!$this->closed) {
+            $this->closed = true;
+            $this->end->complete();
+        }
+    }
+
+    public function isClosed(): bool {
+        return $this->closed;
+    }
 }
 
 /** A Mercurius over HTTP: a card that proves its key, methods answered and signed by that key. */

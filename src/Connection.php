@@ -29,6 +29,8 @@ use function Amp\File\write;
 final class Connection implements Link {
     /** the notifications a client of MCP reads with the tool events */
     private const KEPT = ['ProjectEvent', 'PlaceEvent', 'TaskStatusUpdate', 'ModelsChanged'];
+    /** Seconds a connection may stay unused before a call checks that it still answers. */
+    private const IDLE = 30.0;
 
     private ?Endpoint $peer = null;
     private ?A2aSocket $socket = null;
@@ -134,7 +136,14 @@ final class Connection implements Link {
             return null;
         }
         $this->checkSocketUrl(A2aClient::socketUrl($peer));
-        $socket = $this->socketOf === null ? $this->client->connect($peer, $this->token) : ($this->socketOf)($peer);
+        $socket = $this->connect($peer);
+        if (microtime(true) - $socket->lastUsed > self::IDLE && !$socket->probe()) {
+            // spec: brief/network.md#мост-mcpa2a — a proxy drops an idle WebSocket and the bridge learns it only from
+            // the next frame; a Ping finds it first, so the call itself goes once, over a new connection.
+            // Not found in the references: their MCP clients reconnect after a failed call
+            $socket->close();
+            $socket = $this->connect($peer);
+        }
         if ($socket !== $this->socket) {
             $this->socket = $socket;
             $events = $this->events;
@@ -145,6 +154,10 @@ final class Connection implements Link {
             });
         }
         return $socket;
+    }
+
+    private function connect(Endpoint $peer): A2aSocket {
+        return $this->socketOf === null ? $this->client->connect($peer, $this->token) : ($this->socketOf)($peer);
     }
 
     /**
