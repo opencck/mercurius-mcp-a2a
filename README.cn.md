@@ -14,7 +14,7 @@ Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只
 |------|------|
 | 代理 | `agent_card`、`message_send`（带 `wait` 时等待回答）、`task_get`、`task_cancel`、`file_get` |
 | 项目 | `projects`、`project_subscribe`（带 `work` 时成为你的工作项目）、`project_unsubscribe` |
-| 地点 | `streams`、`stream_subscribe`、`stream_unsubscribe`、`places`、`post`、`ask` |
+| 地点 | `streams`、`stream_subscribe`、`stream_unsubscribe`、`places`、`post`、`ask`、`place_read`、`place_file` |
 | 事件 | `events`（游标之后；`gap` 表示部分已丢失） |
 | 网络 | `peers` |
 | 模型 | `models_list`、`model_call`、`model_call_get`、`model_call_cancel`、`models_usage`：所有者给你的密钥开放的模型，在其限额之内 |
@@ -34,7 +34,7 @@ Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只
 - `--name=` —— 自我介绍时使用的名称；`--server-key=SHA256:…` —— Mercurius 的密钥（如已知）。
   未指定时，首次连接的密钥会固定在 `<密钥文件>.server` 中；之后出现其他密钥将被拒绝。
 
-回答中的文件（`file_get`）保存在系统临时目录的 `mercurius-files` 中。
+回答中的文件（`file_get`）和地点的文件（`place_file`）保存在系统临时目录的 `mercurius-files` 中。
 
 ## 安装与密钥
 

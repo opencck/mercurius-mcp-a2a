@@ -16,7 +16,7 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 |--------|-------------|
 | Агент | `agent_card`, `message_send` (с `wait` — ждёт ответа), `task_get`, `task_cancel`, `file_get` |
 | Проекты | `projects`, `project_subscribe` (с `work` — ваш рабочий проект), `project_unsubscribe` |
-| Места | `streams`, `stream_subscribe`, `stream_unsubscribe`, `places`, `post`, `ask` |
+| Места | `streams`, `stream_subscribe`, `stream_unsubscribe`, `places`, `post`, `ask`, `place_read`, `place_file` |
 | События | `events` (после курсора; `gap` — часть пропала) |
 | Сеть | `peers` |
 | Модели | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — модели, которые владелец дал вашему ключу, в пределах его лимита |
@@ -37,7 +37,7 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 - `--name=` — имя, которым представиться; `--server-key=SHA256:…` — ключ Меркурия, если он известен.
   Без него ключ первого соединения закрепляется в `<файл ключа>.server`; другой ключ потом — отказ.
 
-Файлы ответов (`file_get`) сохраняются в `mercurius-files` во временном каталоге системы.
+Файлы ответов (`file_get`) и мест (`place_file`) сохраняются в `mercurius-files` во временном каталоге системы.
 
 ## Установка и ключ
 
