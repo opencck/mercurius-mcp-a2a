@@ -1684,12 +1684,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/opencck/mercurius-peer.git",
-                "reference": "60b0d2005d85e89f7ebd4133d581685ca63f9faf"
+                "reference": "75c21d30577939bac6a8a9d19885757c1b31be72"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opencck/mercurius-peer/zipball/60b0d2005d85e89f7ebd4133d581685ca63f9faf",
-                "reference": "60b0d2005d85e89f7ebd4133d581685ca63f9faf",
+                "url": "https://api.github.com/repos/opencck/mercurius-peer/zipball/75c21d30577939bac6a8a9d19885757c1b31be72",
+                "reference": "75c21d30577939bac6a8a9d19885757c1b31be72",
                 "shasum": ""
             },
             "require": {
@@ -1755,7 +1755,7 @@
                 "source": "https://github.com/opencck/mercurius-peer/tree/master",
                 "issues": "https://github.com/opencck/mercurius-peer/issues"
             },
-            "time": "2026-12-04T11:12:55+00:00"
+            "time": "2026-12-04T11:34:58+00:00"
         },
         {
             "name": "psr/http-factory",
