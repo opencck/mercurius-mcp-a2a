@@ -23,7 +23,7 @@ MCP-сервер по stdio, через который клиент MCP (Claude 
 | `src/Keygen.php` | `a2a-mcp keygen <файл>`: ключ P-256 в файл с правами 600, не перезаписывает; печатает отпечаток |
 | `src/ServerKeyPin.php`, `src/ServerKeyRefused.php` | Ключ Меркурия: `--server-key` или закрепление при первом входе в `<файл ключа>.server`; другой ключ — отказ с обоими отпечатками |
 | `src/Files.php` | Файлы клиента — по пути, до 20 МБ; файлы ответа — в `<temp>/mercurius-files` под своим именем без каталогов, без перезаписи |
-| `src/WebsocketChannel.php` | Канал кадров WebSocket: кадры рукопожатия до 256 КБ, после — до 28 МБ |
+| `src/WebsocketMessenger.php` | Канал кадров WebSocket: кадры рукопожатия до 256 КБ, после — до 28 МБ |
 | `bin/a2a-mcp`, `mercurius.mcp.json` | Точка входа и запись установки MCP |
 | `bin/build-phar` | Один файл `var/a2a-mcp.phar` из `src` и `vendor` (после `composer install --no-dev`); строка `#!` точки входа внутри не печатается |
 | `Dockerfile` | Образ на `php:8.2-cli-alpine` без dev-зависимостей, пользователь без root, каталог ключа `/keys` (в нём же закрепляется ключ сервера) |
