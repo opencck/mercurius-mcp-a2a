@@ -27,10 +27,10 @@ Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只
 ## 设置
 
 - `--url=https://<Mercurius 的地址>` —— `http://` 仅限本机；
-- `env` 中的 `MERCURIUS_A2A_TOKEN` —— 实例的入口令牌（实例中为 `A2A_TOKEN`）；
+- `env` 中的 `MERCURIUS_A2A_TOKEN` —— 实例的端点令牌（实例中为 `A2A_TOKEN`）；
 - `env` 中的 `MERCURIUS_KEY_FILE`（或 `--key=`）—— 你的 P-256 私钥（PEM）；或 `MERCURIUS_KEY` —— 密钥本身
   （PEM 或单行 base64），用于进程无法读取文件的场合，例如 Mercurius 的沙箱；此时必须提供 `--server-key`，
-  因为没有文件可用于固定服务器密钥；
+  因为没有文件可用于固定智能体密钥；
 - `--name=` —— 自我介绍时使用的名称；`--server-key=SHA256:…` —— Mercurius 的密钥（如已知）。
   未指定时，首次连接的密钥会固定在 `<密钥文件>.server` 中；之后出现其他密钥将被拒绝。
 
