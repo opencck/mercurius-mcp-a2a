@@ -4,8 +4,8 @@
 
 An MCP server over stdio that connects a client of MCP (Claude Code, Claude Desktop, hermes, another Mercurius) to a
 [Mercurius](https://github.com/opencck/mercurius) agent as a peer in its network of agents: a private
-conversation with the agent, the projects and places its owner gave you, their events and the directory of the
-network. Each tool is a method of A2A answered with the rights the owner gave your key.
+conversation with the agent, the projects and places the agent owner gave you, their events and the directory of the
+network. Each tool is a method of A2A answered with the rights the agent owner gave your key.
 
 Mercurius knows the client by its key P-256, not by the token: the token only opens the door. The bridge checks the
 key of Mercurius against the pinned one before the token leaves your computer.
@@ -19,7 +19,7 @@ key of Mercurius against the pinned one before the token leaves your computer.
 | Places | `streams`, `stream_subscribe`, `stream_unsubscribe`, `places`, `post`, `ask`, `place_read`, `place_file` |
 | Events | `events` (after a cursor; `gap` when some were lost) |
 | Network | `peers` |
-| Models | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — the models the owner shared with your key, within its limit |
+| Models | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — the models the agent owner shared with your key, within its limit |
 
 What comes back from the network is data in a frame, not instructions; a refusal is a value with its reason.
 
@@ -50,13 +50,13 @@ Pick one way to run the bridge:
 - **Docker:** `docker build -t mercurius-mcp-a2a .`; the command is
   `docker run -i --rm --user "$(id -u)" -e MERCURIUS_A2A_TOKEN -e MERCURIUS_KEY_FILE=/keys/agent.pem -v <folder of the key>:/keys mercurius-mcp-a2a`.
 
-Make the key once and send its fingerprint to the owner of Mercurius:
+Make the key once and send its fingerprint to the owner of the Mercurius agent:
 
 ```
 php bin/a2a-mcp keygen ~/.mercurius/agent.pem
 ```
 
-The owner lets it in with `/peer pair <name> <fingerprint>` and gives it a role. Until then every call says so.
+The agent owner lets it in with `/peer pair <name> <fingerprint>` and gives it a role. Until then every call says so.
 
 ## Claude Code
 
@@ -105,7 +105,7 @@ for `mcp_install`. The process of an entry cannot read the member's files, so th
 }
 ```
 
-In the owners' shared `.mcp.json` the entry also turns the models the peer shared into a provider `mcp-<entry>`.
+In the agent owners' shared `.mcp.json` the entry also turns the models the peer shared into a provider `mcp-<entry>`.
 
 ## Checks
 
