@@ -95,13 +95,13 @@ final class ConnectionTest extends AsyncTestCase {
 
     public function testAnUnknownKeyIsToldHowToGetIn(): void {
         $fingerprint = $this->me->fingerprint();
-        $http = new FakeMercurius($this->server, static fn(): array => [], 'unknown agent ' . $fingerprint . ': its owner lets it in with /peer allow');
+        $http = new FakeMercurius($this->server, static fn(): array => [], 'unknown agent ' . $fingerprint . ': its owner lets it in with /peer pair');
 
         try {
             $this->connection($http)->request('ListPlaces', []);
             self::fail('a refusal was not thrown');
         } catch (RuntimeException $e) {
-            self::assertStringContainsString('/peer allow claude-code ' . $fingerprint, $e->getMessage());
+            self::assertStringContainsString('/peer pair claude-code ' . $fingerprint, $e->getMessage());
             self::assertStringNotContainsString(self::TOKEN, $e->getMessage());
         }
     }

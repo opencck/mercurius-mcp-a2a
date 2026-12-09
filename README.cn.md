@@ -53,7 +53,7 @@ Mercurius 通过 P-256 密钥识别客户端，而不是通过令牌：令牌只
 php bin/a2a-mcp keygen ~/.mercurius/agent.pem
 ```
 
-所有者用 `/peer allow <名称> <指纹>` 放行并分配角色。在此之前，每次调用都会提示这一点。
+所有者用 `/peer pair <名称> <指纹>` 放行并分配角色。在此之前，每次调用都会提示这一点。
 
 ## Claude Code
 
@@ -89,14 +89,14 @@ Mercurius 的发行版不包含此桥：与相邻的 Mercurius 通信时，通�
 `mercurius.mcp.json` 就是 `mcp_install` 的现成方案。条目的进程无法读取成员的文件，因此密钥以机密形式保存：
 
 1. `php /workspace/mcp/a2a/current/bin/a2a-mcp keygen <文件>` 生成密钥并打印其指纹；文件内容存入机密（`/secret`），然后删除文件。
-2. 邻居的所有者放行该指纹（`/peer allow <名称> <指纹> <角色>`）并提供令牌。
+2. 邻居的所有者放行该指纹（`/peer pair <名称> <指纹> <角色>`）并提供令牌。
 3. 条目；使用 `MERCURIUS_KEY` 时必须给出 `--server-key`：
 
 ```json
 {
   "command": "php",
   "args": ["/workspace/mcp/a2a/current/bin/a2a-mcp", "--url=https://agent.example.com", "--name=helper", "--server-key=SHA256:<fingerprint>"],
-  "env": {"MERCURIUS_A2A_TOKEN": "{NEIGHBOUR_TOKEN}", "MERCURIUS_KEY": "{NEIGHBOUR_KEY}"}
+  "env": {"MERCURIUS_A2A_TOKEN": "{PEER_TOKEN}", "MERCURIUS_KEY": "{PEER_KEY}"}
 }
 ```
 

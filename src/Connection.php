@@ -200,10 +200,10 @@ final class Connection implements Link {
     private function told(string $reason): string {
         // a token of a few letters is not a secret worth mangling every word that holds them
         $reason = strlen($this->token) < 8 ? $reason : str_replace($this->token, '***', $reason);
-        if (!str_contains($reason, $this->fingerprint) || str_contains($reason, '/peer allow ' . $this->name())) {
+        if (!str_contains($reason, $this->fingerprint) || str_contains($reason, '/peer pair ' . $this->name())) {
             return $reason;
         }
-        return $reason . ' — ask the owner of Mercurius to allow this key: /peer allow ' . $this->name() . ' ' . $this->fingerprint;
+        return $reason . ' — ask the owner of Mercurius to pair this key: /peer pair ' . $this->name() . ' ' . $this->fingerprint;
     }
 
     private function name(): string {

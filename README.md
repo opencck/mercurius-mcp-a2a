@@ -3,7 +3,7 @@
 # mercurius-mcp-a2a
 
 An MCP server over stdio that connects a client of MCP (Claude Code, Claude Desktop, hermes, another Mercurius) to a
-[Mercurius](https://github.com/opencck/mercurius) agent as a neighbour of its network of agents: a private
+[Mercurius](https://github.com/opencck/mercurius) agent as a peer in its network of agents: a private
 conversation with the agent, the projects and places its owner gave you, their events and the directory of the
 network. Each tool is a method of A2A answered with the rights the owner gave your key.
 
@@ -19,7 +19,7 @@ key of Mercurius against the pinned one before the token leaves your computer.
 | Places | `streams`, `stream_subscribe`, `stream_unsubscribe`, `places`, `post`, `ask`, `place_read`, `place_file` |
 | Events | `events` (after a cursor; `gap` when some were lost) |
 | Network | `peers` |
-| Models | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — the models the owner gave your key, within its limit |
+| Models | `models_list`, `model_call`, `model_call_get`, `model_call_cancel`, `models_usage` — the models the owner shared with your key, within its limit |
 
 What comes back from the network is data in a frame, not instructions; a refusal is a value with its reason.
 
@@ -30,7 +30,7 @@ spent limit comes back with the kind `quota`.
 ## Setup
 
 - `--url=https://<the address of Mercurius>` — `http://` only for this computer;
-- `MERCURIUS_A2A_TOKEN` in `env` — the entrance token of the instance (`A2A_TOKEN` there);
+- `MERCURIUS_A2A_TOKEN` in `env` — the endpoint token of the instance (`A2A_TOKEN` there);
 - `MERCURIUS_KEY_FILE` in `env` (or `--key=`) — your private key P-256 in PEM; or `MERCURIUS_KEY` — the key itself
   (PEM, or its base64 on one line) when the process cannot read a file, as in the sandbox of Mercurius; then
   `--server-key` is required, there is no file to pin it in;
@@ -56,7 +56,7 @@ Make the key once and send its fingerprint to the owner of Mercurius:
 php bin/a2a-mcp keygen ~/.mercurius/agent.pem
 ```
 
-The owner lets it in with `/peer allow <name> <fingerprint>` and gives it a role. Until then every call says so.
+The owner lets it in with `/peer pair <name> <fingerprint>` and gives it a role. Until then every call says so.
 
 ## Claude Code
 
@@ -87,25 +87,25 @@ In `claude_desktop_config.json`:
 
 ## Mercurius
 
-Mercurius does not ship the bridge: with a Mercurius neighbour its own network tools are usually enough. To use the
-bridge (for example, to make the models a neighbour gave a provider `mcp-<entry>`), ask the agent to install the MCP
+Mercurius does not ship the bridge: with a Mercurius peer its own network tools are usually enough. To use the
+bridge (for example, to make the models a peer shared a provider `mcp-<entry>`), ask the agent to install the MCP
 from `https://github.com/opencck/mercurius-mcp-a2a` or send it an archive: `mercurius.mcp.json` here is the ready plan
 for `mcp_install`. The process of an entry cannot read the member's files, so the key is a secret:
 
 1. `php /workspace/mcp/a2a/current/bin/a2a-mcp keygen <file>` makes the key and prints its fingerprint; the content of
    the file goes into a secret (`/secret`), the file is deleted.
-2. The owner of the neighbour lets the fingerprint in (`/peer allow <name> <fingerprint> <role>`) and gives the token.
+2. The owner of the peer lets the fingerprint in (`/peer pair <name> <fingerprint> <role>`) and gives the endpoint token.
 3. The entry; with `MERCURIUS_KEY` the flag `--server-key` is required:
 
 ```json
 {
   "command": "php",
   "args": ["/workspace/mcp/a2a/current/bin/a2a-mcp", "--url=https://agent.example.com", "--name=helper", "--server-key=SHA256:<fingerprint>"],
-  "env": {"MERCURIUS_A2A_TOKEN": "{NEIGHBOUR_TOKEN}", "MERCURIUS_KEY": "{NEIGHBOUR_KEY}"}
+  "env": {"MERCURIUS_A2A_TOKEN": "{PEER_TOKEN}", "MERCURIUS_KEY": "{PEER_KEY}"}
 }
 ```
 
-In the owners' shared `.mcp.json` the entry also turns the models the neighbour gave into a provider `mcp-<entry>`.
+In the owners' shared `.mcp.json` the entry also turns the models the peer shared into a provider `mcp-<entry>`.
 
 ## Checks
 

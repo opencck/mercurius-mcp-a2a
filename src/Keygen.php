@@ -9,7 +9,7 @@ use RuntimeException;
 
 /**
  * The key of the client: a pair P-256 written once to a file readable only by its owner; its fingerprint is what the
- * owner of Mercurius allows (/peer allow).
+ * owner of Mercurius allows (/peer pair).
  *
  * spec: brief/network.md#мост-mcpa2a
  */
